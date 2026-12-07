@@ -3,7 +3,7 @@
 # DO NOT FLASH experimental build artifacts: see README (Halcyon bootloader).
 [keyboard]
 name = "Halcyon Kyria"
-product_name = "Halcyon Kyria RMK"
+product_name = "Kyria RMK"
 vendor_id = 0x4c4b
 product_id = 0x4643
 manufacturer = "RMK"
