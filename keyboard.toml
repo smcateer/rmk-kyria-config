@@ -1,6 +1,6 @@
 # Experimental RMK port of smcateer/zmk-halcyon-config main.
 # Source keymap blob: ca1dcd66f250cabd9af613f88ba4fa4be52e656a
-# DO NOT FLASH the stock cloud artifacts: see README (Halcyon flash layout).
+# DO NOT FLASH experimental build artifacts: see README (Halcyon bootloader).
 [keyboard]
 name = "Halcyon Kyria"
 product_name = "Halcyon Kyria RMK"

@@ -5,9 +5,61 @@ on:
     paths:
       - "**"
 
+permissions:
+  contents: read
+
+env:
+  RUST_MIN_STACK: "67108864"
+  RMK_EXAMPLE: upstream/examples/use_config/nrf52840_ble_split_dongle
+
 jobs:
   build:
-    uses: rmk-rs/rmk/.github/workflows/user_build.yml@main
-    with:
-      keyboard_toml_path: "keyboard.toml"
-      vial_json_path: "vial.json"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      # rmkit 0.1.1 embeds an older parser. Build the corresponding upstream
+      # example directly instead, so parser and firmware are from one revision.
+      - uses: actions/checkout@v6
+        with:
+          repository: rmk-rs/rmk
+          ref: d5bc3ddb06cd632175af6db091038e7b4a163c6b
+          path: upstream
+      - uses: dtolnay/rust-toolchain@1.96.0
+        with:
+          targets: thumbv7em-none-eabihf
+          components: rust-src, llvm-tools
+      - uses: cargo-bins/cargo-binstall@main
+      - name: Install build tools
+        run: |
+          cargo binstall flip-link -y
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi clang libclang-dev llvm
+          echo "CLANG_PATH=$(/usr/bin/llvm-config --bindir)/clang" >> "$GITHUB_ENV"
+          echo "LIBCLANG_PATH=$(/usr/bin/llvm-config --libdir)" >> "$GITHUB_ENV"
+      - name: Install Kyria configuration
+        run: |
+          cp keyboard.toml vial.json memory.x "$RMK_EXAMPLE/"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: upstream/examples/use_config/nrf52840_ble_split_dongle -> target
+          key: halcyon-nrf52840
+      - name: Compile all three controllers
+        working-directory: upstream/examples/use_config/nrf52840_ble_split_dongle
+        run: cargo +1.96.0 build --release --bins --locked
+      - name: Stage experimental ELF files
+        working-directory: upstream/examples/use_config/nrf52840_ble_split_dongle
+        run: |
+          mkdir -p artifacts
+          for pair in central:dongle peripheral:left peripheral2:right; do
+            bin=${pair%:*}
+            name=${pair#*:}
+            cp "target/thumbv7em-none-eabihf/release/$bin" "artifacts/kyria-$name.elf"
+            arm-none-eabi-size "artifacts/kyria-$name.elf"
+            arm-none-eabi-readelf -lW "artifacts/kyria-$name.elf"
+          done
+      # No flashable UF2/HEX until Halcyon bootloader compatibility is validated.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kyria-experimental-elf-do-not-flash
+          path: upstream/examples/use_config/nrf52840_ble_split_dongle/artifacts/*.elf
+          if-no-files-found: error
