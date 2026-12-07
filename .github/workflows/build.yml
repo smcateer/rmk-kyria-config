@@ -24,7 +24,8 @@ jobs:
           repository: rmk-rs/rmk
           ref: d5bc3ddb06cd632175af6db091038e7b4a163c6b
           path: upstream
-      - uses: dtolnay/rust-toolchain@1.96.0
+      # Embassy's pinned revision uses core::mem::DropGuard, stable since 1.100.
+      - uses: dtolnay/rust-toolchain@1.100.0
         with:
           targets: thumbv7em-none-eabihf
           components: rust-src, llvm-tools
@@ -45,7 +46,7 @@ jobs:
           key: halcyon-nrf52840
       - name: Compile all three controllers
         working-directory: upstream/examples/use_config/nrf52840_ble_split_dongle
-        run: cargo +1.96.0 build --release --bins --locked
+        run: cargo +1.100.0 build --release --bins --locked
       - name: Stage experimental ELF files
         working-directory: upstream/examples/use_config/nrf52840_ble_split_dongle
         run: |
